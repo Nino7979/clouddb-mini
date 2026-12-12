@@ -1,27 +1,6 @@
 # CloudDB Atlas (mini DBaaS)
 
-Đồ án Điện toán đám mây: nền tảng **Database-as-a-Service** thu nhỏ. Người dùng đăng ký, đăng nhập rồi tự tạo, bật/tắt, xóa database **MySQL 8.0** hoặc **PostgreSQL 16** chạy trong container Docker riêng, mỗi container giới hạn 512MB RAM.
-
-## Tính năng
-
-- Đăng ký, đăng nhập, đăng xuất (phiên lưu bằng cookie đã ký HMAC, mật khẩu băm bằng scrypt)
-- Phân quyền `USER` / `ADMIN`
-- Cloud Console: tạo, start, stop, xóa database instance
-- Cấp phát cổng động, bắt đầu từ cổng `10000` và tự tăng khi cổng đã được dùng
-- Trang Admin: xem danh sách người dùng, khóa/mở khóa tài khoản, đổi quyền
-
-## Công nghệ
-
-Next.js 16 (App Router), React 19, Tailwind CSS 4, Prisma 6 + SQLite, dockerode.
-
-## Yêu cầu
-
-| Thành phần | Dùng để | Bắt buộc |
-|---|---|---|
-| Node.js 20 trở lên và npm | Chạy ứng dụng | Có |
-| Docker (Linux, socket `/var/run/docker.sock`) | Tạo database instance | Chỉ khi dùng chức năng tạo database |
-
-> **Lưu ý cho Windows:** `lib/docker.ts` đang dùng socket `/var/run/docker.sock`, nên chức năng tạo database chỉ chạy được trên Linux (ví dụ AWS EC2) hoặc trong WSL2 có bật Docker. Trên Windows thuần, đăng ký, đăng nhập và trang Admin vẫn hoạt động bình thường, riêng bước tạo database sẽ báo lỗi kết nối Docker.
+Đồ án Điện toán đám mây
 
 ### 1. Clone và cài thư viện
 
