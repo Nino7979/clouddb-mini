@@ -1,15 +1,19 @@
 import { NextResponse } from "next/server";
 import docker from "@/lib/docker";
 import { prisma } from "@/lib/prisma";
+import { getCurrentUser } from "@/lib/auth";
+import { NextRequest } from "next/server";
 
 export async function DELETE(
-  req: Request,
+  req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const user = await getCurrentUser(req);
+  if (!user) return NextResponse.json({ error: "Chưa đăng nhập." }, { status: 401 });
   try {
     const { id } = await params;
-    const instance = await prisma.databaseInstance.findUnique({
-      where: { id },
+    const instance = await prisma.databaseInstance.findFirst({
+      where: { id, ...(user.role === "ADMIN" ? {} : { userId: user.id }) },
     });
     if (!instance)
       return NextResponse.json({ error: "Không tìm thấy" }, { status: 404 });
@@ -29,14 +33,17 @@ export async function DELETE(
 }
 
 export async function PATCH(
-  req: Request,
+  req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const user = await getCurrentUser(req);
+  if (!user) return NextResponse.json({ error: "Chưa đăng nhập." }, { status: 401 });
   try {
     const { id } = await params;
     const { action } = await req.json();
-    const instance = await prisma.databaseInstance.findUnique({
-      where: { id },
+    if (action !== "start" && action !== "stop") return NextResponse.json({ error: "Thao tác không hợp lệ." }, { status: 400 });
+    const instance = await prisma.databaseInstance.findFirst({
+      where: { id, ...(user.role === "ADMIN" ? {} : { userId: user.id }) },
     });
     if (!instance)
       return NextResponse.json({ error: "Không tìm thấy" }, { status: 404 });
@@ -53,7 +60,7 @@ export async function PATCH(
       data: { status: action === "start" ? "RUNNING" : "STOPPED" },
     });
 
-    return NextResponse.json(updated);
+    return NextResponse.json({ id: updated.id, name: updated.name, engine: updated.engine, port: updated.port, username: updated.username, status: updated.status });
   } catch (error: unknown) {
     const message =
       error instanceof Error ? error.message : "Lỗi không xác định";

@@ -7,14 +7,30 @@ datasource db {
   url      = "file:./dev.db"
 }
 
+model User {
+  id           String       @id @default(cuid())
+  name         String
+  email        String       @unique
+  passwordHash String
+  role         String       @default("USER")
+  status       String       @default("ACTIVE")
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  databases    DatabaseInstance[]
+}
+
 model DatabaseInstance {
   id          String   @id @default(cuid())
-  name        String   
-  engine      String   
-  containerId String   
-  port        Int      
+  name        String
+  engine      String
+  containerId String
+  port        Int
   username    String
   password    String
   status      String   @default("RUNNING")
   createdAt   DateTime @default(now())
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }

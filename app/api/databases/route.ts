@@ -1,35 +1,48 @@
 import { NextResponse } from "next/server";
 import docker from "@/lib/docker";
 import { prisma } from "@/lib/prisma";
+import { getCurrentUser } from "@/lib/auth";
+import { NextRequest } from "next/server";
 
 async function getAvailablePort(): Promise<number> {
   const usedPorts = await prisma.databaseInstance.findMany({
     select: { port: true },
   });
-  const usedSet = new Set(usedPorts.map((p) => p.port));
-  let port = 10000;
+const usedSet = new Set(usedPorts.map((p: { port: number }) => p.port));  let port = 10000;
   while (usedSet.has(port)) {
     port++;
   }
   return port;
 }
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const user = await getCurrentUser(req);
+  if (!user) return NextResponse.json({ error: "Chưa đăng nhập." }, { status: 401 });
   const instances = await prisma.databaseInstance.findMany({
+    where: user.role === "ADMIN" ? {} : { userId: user.id },
     orderBy: { createdAt: "desc" },
+    select: { id: true, name: true, engine: true, port: true, username: true, status: true, createdAt: true },
   });
   return NextResponse.json(instances);
 }
 
-export async function POST(req: Request) {
+export async function POST(req: NextRequest) {
+  const user = await getCurrentUser(req);
+  if (!user) return NextResponse.json({ error: "Chưa đăng nhập." }, { status: 401 });
   try {
     const { name, engine, password } = await req.json();
 
     if (!name || !engine || !password) {
-      return NextResponse.json(
-        { error: "Thiếu thông tin bắt buộc" },
-        { status: 400 },
-      );
+      return NextResponse.json({ error: "Thiếu thông tin bắt buộc" }, { status: 400 });
+    }
+    if (!/^[a-zA-Z0-9_]{1,48}$/.test(name)) {
+      return NextResponse.json({ error: "Tên database chỉ được chứa chữ, số và dấu gạch dưới (tối đa 48 ký tự)." }, { status: 400 });
+    }
+    if (engine !== "mysql" && engine !== "postgres") {
+      return NextResponse.json({ error: "Database engine không hợp lệ." }, { status: 400 });
+    }
+    if (password.length < 8 || password.length > 128) {
+      return NextResponse.json({ error: "Mật khẩu database phải từ 8 đến 128 ký tự." }, { status: 400 });
     }
 
     const hostPort = await getAvailablePort();
@@ -80,10 +93,11 @@ export async function POST(req: Request) {
         username,
         password,
         status: "RUNNING",
+        userId: user.id,
       },
     });
 
-    return NextResponse.json(newDb, { status: 201 });
+    return NextResponse.json({ id: newDb.id, name: newDb.name, engine: newDb.engine, port: newDb.port, username: newDb.username, status: newDb.status }, { status: 201 });
   } catch (error: unknown) {
     const message =
       error instanceof Error ? error.message : "Lỗi không xác định";

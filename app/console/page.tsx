@@ -8,7 +8,6 @@ interface DbInstance {
   engine: string;
   port: number;
   username: string;
-  password: string;
   status: string;
 }
 
@@ -21,17 +20,16 @@ export default function CloudDashboard() {
 
   const fetchInstances = async () => {
     const res = await fetch("/api/databases");
+    if (res.status === 401) { window.location.href = "/login"; return; }
     const data = await res.json();
-    setInstances(data);
+    setInstances(Array.isArray(data) ? data : []);
   };
 
   useEffect(() => {
     let isMounted = true;
     fetch("/api/databases")
-      .then((res) => res.json())
-      .then((data) => {
-        if (isMounted) setInstances(data);
-      });
+      .then((res) => { if (res.status === 401) { window.location.href = "/login"; return null; } return res.json(); })
+      .then((data) => { if (isMounted && Array.isArray(data)) setInstances(data); });
     return () => {
       isMounted = false;
     };
@@ -78,13 +76,16 @@ export default function CloudDashboard() {
   return (
     <div className="min-h-screen bg-slate-50 p-8 text-slate-800">
       <div className="max-w-5xl mx-auto space-y-8">
-        <div>
+        <div className="flex items-start justify-between gap-4">
+          <div>
           <h1 className="text-3xl font-bold text-slate-900">
             Mini Cloud DBaaS
           </h1>
           <p className="text-slate-500">
             Hệ thống cấp phát cơ sở dữ liệu tự động trên nền tảng Docker
           </p>
+          </div>
+          <button onClick={async () => { await fetch("/api/auth/logout", { method: "POST" }); window.location.href = "/login"; }} className="rounded-lg border border-slate-300 px-4 py-2 text-sm hover:bg-white">Đăng xuất</button>
         </div>
 
         <form
@@ -170,9 +171,7 @@ export default function CloudDashboard() {
                       </span>{" "}
                       | Port: <span className="font-bold">{db.port}</span>
                     </div>
-                    <div className="text-slate-500">
-                      User: {db.username} | Pass: {db.password}
-                    </div>
+                    <div className="text-slate-500">User: {db.username}</div>
                   </td>
                   <td className="p-4">
                     <span
