@@ -5,7 +5,7 @@
 ### 1. Clone và cài thư viện
 
 ```bash
-git clone https://github.com/pvd9725/dbaas-mini.git
+git clone https://github.com/Nino7979/clouddb-mini.git
 cd dbaas-mini
 npm install
 ```
@@ -69,7 +69,7 @@ Mở http://localhost:3000.
 
 ### MySQL dùng chung và phân quyền
 
-- Các MySQL database mới dùng chung một Docker container `dbaas_mysql_shared`; mỗi database có schema và MySQL user riêng, chỉ được cấp quyền trên schema đó. Một User có thể tạo nhiều database từ cây `Databases` trong Database Manager.
+- Các MySQL database mới dùng chung một Docker container `dbaas_mysql_shared`; mỗi database có schema và MySQL user riêng, chỉ được cấp quyền trên schema đó. Một User có thể tạo nhiều database từ Console.
 - Mật khẩu database và mật khẩu quản trị nội bộ được mã hóa AES-256-GCM trong metadata SQLite.
 - Dữ liệu MySQL được lưu trong Docker named volume `dbaas_mysql_shared_data` và tồn tại sau khi container restart.
 - User chỉ xem, tạo, đổi tên và xóa database của mình. Admin có thể xem database toàn hệ thống và quản lý trạng thái shared MySQL Server tại `/admin`.
