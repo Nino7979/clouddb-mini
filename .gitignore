@@ -31,3 +31,9 @@ yarn-error.log*
 next-env.d.ts
 
 /app/generated/prisma
+
+# local SQLite database files
+/prisma/*.db
+/prisma/*.db-journal
+/prisma/*.db-wal
+/prisma/*.db-shm

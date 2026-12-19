@@ -4,7 +4,7 @@ generator client {
 
 datasource db {
   provider = "sqlite"
-  url      = "file:./dev.db"
+  url      = env("DATABASE_URL")
 }
 
 model User {
@@ -20,17 +20,33 @@ model User {
 }
 
 model DatabaseInstance {
-  id          String   @id @default(cuid())
-  name        String
-  engine      String
-  containerId String
-  port        Int
-  username    String
-  password    String
-  status      String   @default("RUNNING")
-  createdAt   DateTime @default(now())
-  userId      String?
-  user        User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id                String           @id @default(cuid())
+  name              String
+  engine            String
+  containerId       String
+  port              Int
+  username          String
+  password          String
+  passwordEncrypted Boolean          @default(false)
+  schemaName        String?
+  mysqlServerId     String?
+  mysqlServer       SharedMySQLServer? @relation(fields: [mysqlServerId], references: [id], onDelete: SetNull)
+  status            String           @default("RUNNING")
+  createdAt         DateTime         @default(now())
+  userId            String?
+  user              User?            @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@index([mysqlServerId])
+  @@unique([schemaName])
+}
+
+model SharedMySQLServer {
+  id                    String            @id
+  containerId           String?
+  port                  Int
+  rootPasswordEncrypted String
+  status                String            @default("STARTING")
+  createdAt             DateTime          @default(now())
+  databases             DatabaseInstance[]
 }

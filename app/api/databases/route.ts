@@ -1,14 +1,28 @@
+import { randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
-import docker from "@/lib/docker";
+import docker, { dockerErrorMessage } from "@/lib/docker";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
 import { NextRequest } from "next/server";
+import { encryptDatabaseCredential } from "@/lib/db-credentials";
+import {
+  createSharedMySQLDatabase,
+  ensureSharedMySQLServer,
+  SHARED_MYSQL_SERVER_ID,
+} from "@/lib/shared-mysql";
+import { encryptLegacyDatabasePasswords } from "@/lib/db-connection";
 
 async function getAvailablePort(): Promise<number> {
   const usedPorts = await prisma.databaseInstance.findMany({
     select: { port: true },
   });
-const usedSet = new Set(usedPorts.map((p: { port: number }) => p.port));  let port = 10000;
+  const usedSet = new Set(usedPorts.map((p: { port: number }) => p.port));
+  const sharedServer = await prisma.sharedMySQLServer.findUnique({
+    where: { id: SHARED_MYSQL_SERVER_ID },
+    select: { port: true },
+  });
+  if (sharedServer && sharedServer.port > 0) usedSet.add(sharedServer.port);
+  let port = 10000;
   while (usedSet.has(port)) {
     port++;
   }
@@ -18,21 +32,70 @@ const usedSet = new Set(usedPorts.map((p: { port: number }) => p.port));  let po
 export async function GET(req: NextRequest) {
   const user = await getCurrentUser(req);
   if (!user) return NextResponse.json({ error: "Chưa đăng nhập." }, { status: 401 });
+  const sharedServer = await prisma.sharedMySQLServer.findUnique({
+    where: { id: SHARED_MYSQL_SERVER_ID },
+    select: { status: true },
+  });
+  if (sharedServer && sharedServer.status !== "STOPPED") {
+    try {
+      await ensureSharedMySQLServer();
+    } catch (error) {
+      const message = dockerErrorMessage(error);
+      console.error("Lỗi khởi động MySQL shared server:", message);
+      return NextResponse.json({ error: message }, { status: 503 });
+    }
+  }
+  await encryptLegacyDatabasePasswords(user.id, user.role === "ADMIN");
   const instances = await prisma.databaseInstance.findMany({
     where: user.role === "ADMIN" ? {} : { userId: user.id },
     orderBy: { createdAt: "desc" },
-    select: { id: true, name: true, engine: true, port: true, username: true, status: true, createdAt: true },
+    select: {
+      id: true,
+      name: true,
+      engine: true,
+      port: true,
+      username: true,
+      schemaName: true,
+      mysqlServerId: true,
+      status: true,
+      createdAt: true,
+      user: { select: { name: true, email: true } },
+    },
   });
-  return NextResponse.json(instances);
+  return NextResponse.json(
+    instances.map((instance) => ({
+      id: instance.id,
+      name: instance.name,
+      engine: instance.engine,
+      port: instance.port,
+      username: instance.username,
+      databaseName: instance.schemaName || instance.name,
+      shared: Boolean(instance.mysqlServerId),
+      canManageServer: user.role === "ADMIN",
+      owner: user.role === "ADMIN" ? instance.user : null,
+      status: instance.status,
+      createdAt: instance.createdAt,
+    })),
+  );
 }
 
 export async function POST(req: NextRequest) {
   const user = await getCurrentUser(req);
   if (!user) return NextResponse.json({ error: "Chưa đăng nhập." }, { status: 401 });
   try {
-    const { name, engine, password } = await req.json();
+    const body = (await req.json()) as {
+      name?: unknown;
+      engine?: unknown;
+      password?: unknown;
+    };
+    const { name, engine } = body;
 
-    if (!name || !engine || !password) {
+    if (
+      typeof name !== "string" ||
+      typeof engine !== "string" ||
+      !name ||
+      !engine
+    ) {
       return NextResponse.json({ error: "Thiếu thông tin bắt buộc" }, { status: 400 });
     }
     if (!/^[a-zA-Z0-9_]{1,48}$/.test(name)) {
@@ -41,19 +104,64 @@ export async function POST(req: NextRequest) {
     if (engine !== "mysql" && engine !== "postgres") {
       return NextResponse.json({ error: "Database engine không hợp lệ." }, { status: 400 });
     }
+    if (body.password !== undefined && typeof body.password !== "string") {
+      return NextResponse.json({ error: "Mật khẩu database không hợp lệ." }, { status: 400 });
+    }
+    if (engine === "postgres" && !body.password) {
+      return NextResponse.json({ error: "Thiếu thông tin bắt buộc" }, { status: 400 });
+    }
+    const password =
+      typeof body.password === "string" && body.password.length > 0
+        ? body.password
+        : randomBytes(32).toString("base64url");
     if (password.length < 8 || password.length > 128) {
       return NextResponse.json({ error: "Mật khẩu database phải từ 8 đến 128 ký tự." }, { status: 400 });
     }
 
-    const hostPort = await getAvailablePort();
-    const isMysql = engine === "mysql";
-    const image = isMysql ? "mysql:8.0" : "postgres:16-alpine";
-    const containerPort = isMysql ? "3306/tcp" : "5432/tcp";
-    const username = isMysql ? "root" : "postgres";
+    if (engine === "mysql") {
+      const duplicate = await prisma.databaseInstance.findFirst({
+        where: { userId: user.id, name, engine: "mysql" },
+        select: { id: true },
+      });
+      if (duplicate) {
+        return NextResponse.json(
+          { error: "Bạn đã có database cùng tên." },
+          { status: 409 },
+        );
+      }
 
-    const envVars = isMysql
-      ? [`MYSQL_ROOT_PASSWORD=${password}`, `MYSQL_DATABASE=${name}`]
-      : [`POSTGRES_PASSWORD=${password}`, `POSTGRES_DB=${name}`];
+      const sharedServer = await prisma.sharedMySQLServer.findUnique({
+        where: { id: SHARED_MYSQL_SERVER_ID },
+        select: { status: true },
+      });
+      if (sharedServer?.status === "STOPPED") {
+        return NextResponse.json(
+          { error: "MySQL Server đang dừng. Hãy nhờ Admin khởi động lại trước khi tạo database." },
+          { status: 409 },
+        );
+      }
+
+      const newDb = await createSharedMySQLDatabase(user.id, name, password);
+      return NextResponse.json(
+        {
+          id: newDb.id,
+          name: newDb.name,
+          engine: newDb.engine,
+          port: newDb.port,
+          username: newDb.username,
+          databaseName: newDb.schemaName,
+          shared: true,
+          status: newDb.status,
+        },
+        { status: 201 },
+      );
+    }
+
+    const hostPort = await getAvailablePort();
+    const image = "postgres:16-alpine";
+    const containerPort = "5432/tcp";
+    const username = "postgres";
+    const envVars = [`POSTGRES_PASSWORD=${password}`, `POSTGRES_DB=${name}`];
 
     await new Promise<void>((resolve, reject) => {
       docker.pull(
@@ -91,7 +199,8 @@ export async function POST(req: NextRequest) {
         containerId: container.id,
         port: hostPort,
         username,
-        password,
+        password: encryptDatabaseCredential(password),
+        passwordEncrypted: true,
         status: "RUNNING",
         userId: user.id,
       },
@@ -99,8 +208,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ id: newDb.id, name: newDb.name, engine: newDb.engine, port: newDb.port, username: newDb.username, status: newDb.status }, { status: 201 });
   } catch (error: unknown) {
-    const message =
-      error instanceof Error ? error.message : "Lỗi không xác định";
+    const message = dockerErrorMessage(error);
     console.error("Lỗi tạo DB:", message);
     return NextResponse.json({ error: message }, { status: 500 });
   }

@@ -77,13 +77,20 @@ export async function getCurrentUser(request: NextRequest) {
   }
 }
 
-export function sessionCookieOptions() {
+function isSessionCookieSecure() {
+  const value = process.env.COOKIE_SECURE?.trim().toLowerCase();
+  if (value === "true") return true;
+  if (value === "false") return false;
+  return process.env.NODE_ENV === "production";
+}
+
+export function sessionCookieOptions(maxAge = SESSION_TTL_SECONDS) {
   return {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure: isSessionCookieSecure(),
     sameSite: "lax" as const,
     path: "/",
-    maxAge: SESSION_TTL_SECONDS,
+    maxAge,
   };
 }
 
