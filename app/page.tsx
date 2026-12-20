@@ -1,108 +1,103 @@
 import Link from "next/link";
+import { AdminNavLink } from "./AdminNavLink";
 
 export default function LandingPage() {
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 selection:bg-emerald-500 selection:text-slate-950">
+    <div className="min-h-screen bg-[#f5f5f5] text-neutral-900 font-sans antialiased selection:bg-[#141414] selection:text-white">
       {/* Header Navigation */}
-      <header className="border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-md sticky top-0 z-50">
+      <header className="border-b border-neutral-200 bg-white/90 backdrop-blur-md sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
           <div className="flex items-center space-x-8">
             <Link
               href="/"
-              className="flex items-center space-x-2 font-bold text-xl tracking-tight"
+              className="flex items-center space-x-2 font-bold text-lg tracking-tight text-black"
             >
-              <span className="w-3 h-3 rounded-full bg-emerald-400 inline-block"></span>
+              <span className="w-2.5 h-2.5 rounded-full bg-[#141414] inline-block"></span>
               <span>
-                CloudDB <span className="text-emerald-400">Atlas</span>
+                CloudDB{" "}
+                <span className="font-normal text-neutral-500">Demo</span>
               </span>
             </Link>
-            <nav className="hidden md:flex space-x-6 text-sm text-slate-400">
-              <a href="#features" className="hover:text-white transition">
+            <nav className="hidden md:flex space-x-6 text-sm font-medium text-neutral-500">
+              <a href="#features" className="hover:text-black transition">
                 Tính năng
               </a>
-              <a href="#engines" className="hover:text-white transition">
+              <a href="#engines" className="hover:text-black transition">
                 Hệ quản trị
               </a>
-              <a href="#pricing" className="hover:text-white transition">
-                Bảng giá
+              <a href="#limits" className="hover:text-black transition">
+                Giới hạn mô hình
               </a>
-              <Link href="/admin" className="hover:text-emerald-400 transition">
-                Admin Demo
-              </Link>
+              <AdminNavLink />
             </nav>
           </div>
 
-          <div className="flex items-center space-x-4 text-sm font-medium">
+          <div className="flex items-center space-x-3 text-sm font-medium">
             <Link
               href="/login"
-              className="text-slate-300 hover:text-white transition"
+              className="text-neutral-600 hover:text-black px-3 py-2 transition"
             >
               Đăng nhập
             </Link>
             <Link
               href="/register"
-              className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold px-4 py-2 rounded-lg transition"
+              className="bg-[#141414] hover:bg-black text-white font-semibold px-4 py-2 rounded-lg transition"
             >
-              Dùng thử miễn phí
+              Tạo tài khoản
             </Link>
           </div>
         </div>
       </header>
 
       {/* Hero Section */}
-      <section className="max-w-7xl mx-auto px-6 pt-20 pb-24 grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-        <div className="space-y-6">
-          <div className="inline-flex items-center space-x-2 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 px-3 py-1 rounded-full text-xs font-medium">
-            <span>☁️ Đồ án Điện toán đám mây • Database-as-a-Service</span>
+      <section className="max-w-7xl mx-auto px-6 pt-16 pb-20 grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
+        <div className="space-y-5">
+          <div className="inline-flex items-center space-x-2 bg-white border border-neutral-200 text-neutral-600 px-3 py-1 rounded-full text-xs font-medium shadow-xs">
+            <span>Mô hình thử nghiệm • Đồ án Điện toán đám mây</span>
           </div>
-          <h1 className="text-4xl md:text-6xl font-extrabold tracking-tight leading-tight">
-            Khởi tạo Database trên Cloud chỉ trong{" "}
-            <span className="text-emerald-400">2 giây.</span>
+          <h1 className="text-4xl md:text-5xl font-bold tracking-tight leading-tight text-black">
+            Mô hình DBaaS đơn giản với Docker.
           </h1>
-          <p className="text-slate-400 text-lg leading-relaxed max-w-xl">
-            Nền tảng cấp phát tự động MySQL và PostgreSQL độc lập trên hạ tầng
-            Docker & AWS EC2. Cô lập tài nguyên, định tuyến cổng động và sẵn
-            sàng kết nối tức thì.
+          <p className="text-neutral-600 text-base leading-relaxed max-w-xl">
+            Hệ thống minh họa cách tạo, bật/tắt và quản lý cơ sở dữ liệu MySQL
+            qua giao diện web, chạy trên nền Docker và máy chủ AWS EC2 phục vụ
+            mục đích học tập.
           </p>
-          <div className="flex flex-wrap gap-4 pt-2">
+          <div className="flex flex-wrap gap-3 pt-2">
             <Link
-              href="/console"
-              className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold px-6 py-3.5 rounded-xl transition shadow-lg shadow-emerald-500/20"
+              href="/login"
+              className="bg-[#141414] hover:bg-black text-white text-sm font-semibold px-5 py-3 rounded-lg transition"
             >
-              Mở Cloud Console →
+              Mở Console →
             </Link>
             <Link
               href="/register"
-              className="bg-slate-900 hover:bg-slate-800 border border-slate-700 text-white font-semibold px-6 py-3.5 rounded-xl transition"
+              className="bg-white hover:bg-neutral-50 border border-neutral-300 text-black text-sm font-medium px-5 py-3 rounded-lg transition"
             >
-              Tạo tài khoản mới
+              Đăng ký dùng thử
             </Link>
           </div>
         </div>
 
         {/* Terminal / Code Preview Card */}
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-            <div className="flex space-x-2">
-              <span className="w-3 h-3 rounded-full bg-red-500/80"></span>
-              <span className="w-3 h-3 rounded-full bg-amber-500/80"></span>
-              <span className="w-3 h-3 rounded-full bg-emerald-500/80"></span>
+        <div className="bg-[#141414] border border-neutral-800 rounded-xl p-5 shadow-md space-y-3">
+          <div className="flex items-center justify-between border-b border-neutral-800 pb-3">
+            <div className="flex space-x-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-neutral-600"></span>
+              <span className="w-2.5 h-2.5 rounded-full bg-neutral-600"></span>
+              <span className="w-2.5 h-2.5 rounded-full bg-white"></span>
             </div>
-            <span className="text-xs font-mono text-slate-500">
-              cluster-connection.sh
+            <span className="text-xs font-mono text-neutral-400">
+              example-connection.sh
             </span>
           </div>
-          <pre className="text-xs md:text-sm font-mono text-slate-300 overflow-x-auto leading-relaxed">
+          <pre className="text-xs md:text-sm font-mono text-neutral-200 overflow-x-auto leading-relaxed">
             <code>
-              {`# 1. Hệ thống tự động cấp phát Container độc lập
-$ docker run -d --name dbaas_mysql_01 \\
-    --memory="512m" -p 10000:3306 mysql:8.0
-
-# 2. Kết nối trực tiếp từ MySQL Workbench / App
-Host:     13.211.119.79
-Port:     10000
-Database: ecommerce_db
-Status:   ● RUNNING (Isolated Multi-tenant)`}
+              {`# Minh họa thông tin kết nối sau khi tạo DB
+Host:     <EC2-Public-IP>
+Port:     3306 (hoặc cổng được cấp phát)
+Database: sample_db
+Status:   RUNNING`}
             </code>
           </pre>
         </div>
@@ -111,40 +106,29 @@ Status:   ● RUNNING (Isolated Multi-tenant)`}
       {/* Supported Engines */}
       <section
         id="engines"
-        className="border-t border-slate-800/80 bg-slate-900/40 py-20"
+        className="border-t border-neutral-200 bg-white py-16"
       >
-        <div className="max-w-7xl mx-auto px-6 space-y-12">
-          <div className="text-center max-w-2xl mx-auto space-y-3">
-            <h2 className="text-3xl font-bold">
-              Hỗ trợ các Database Engine phổ biến
+        <div className="max-w-5xl mx-auto px-6 space-y-10">
+          <div className="text-center max-w-2xl mx-auto space-y-2">
+            <h2 className="text-2xl md:text-3xl font-bold text-black tracking-tight">
+              Hệ quản trị hỗ trợ
             </h2>
-            <p className="text-slate-400 text-sm">
-              Tự động kéo image chính thức, cấu hình biến môi trường và mở cổng
-              kết nối an toàn.
+            <p className="text-neutral-500 text-sm">
+              Phiên bản hiện tại tập trung vào MySQL để đảm bảo dễ triển khai và
+              quản lý trong phạm vi đồ án.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="bg-slate-900 border border-slate-800 p-8 rounded-2xl hover:border-emerald-500/50 transition space-y-3">
-              <div className="text-emerald-400 font-mono text-sm font-bold">
-                RELATIONAL • V8.0
+          <div className="max-w-2xl mx-auto">
+            <div className="bg-[#f9f9f9] border border-neutral-200 p-6 rounded-xl space-y-2">
+              <div className="text-[11px] font-mono font-semibold text-neutral-500 uppercase tracking-wide">
+                RELATIONAL • MYSQL 8.0
               </div>
-              <h3 className="text-2xl font-bold">MySQL 8.0 Server</h3>
-              <p className="text-slate-400 text-sm leading-relaxed">
-                Hệ quản trị cơ sở dữ liệu quan hệ phổ biến nhất cho ứng dụng
-                web. Tương thích hoàn toàn với MySQL Workbench, DBeaver và
-                Spring Boot / Node.js.
-              </p>
-            </div>
-
-            <div className="bg-slate-900 border border-slate-800 p-8 rounded-2xl hover:border-emerald-500/50 transition space-y-3">
-              <div className="text-sky-400 font-mono text-sm font-bold">
-                OBJECT-RELATIONAL • V16
-              </div>
-              <h3 className="text-2xl font-bold">PostgreSQL 16 Alpine</h3>
-              <p className="text-slate-400 text-sm leading-relaxed">
-                Tối ưu hóa hiệu năng cao với bản Alpine siêu nhẹ, hỗ trợ JSONB,
-                truy vấn phức tạp và kết nối trực tiếp qua pgAdmin 4.
+              <h3 className="text-xl font-bold text-black">MySQL 8.0 Server</h3>
+              <p className="text-neutral-600 text-sm leading-relaxed">
+                Cho phép tạo database, quản lý bảng, thêm/sửa/xóa dữ liệu trực
+                tiếp trên web hoặc kết nối bằng các công cụ quen thuộc như MySQL
+                Workbench và DBeaver.
               </p>
             </div>
           </div>
@@ -154,34 +138,32 @@ Status:   ● RUNNING (Isolated Multi-tenant)`}
       {/* Features Grid */}
       <section
         id="features"
-        className="max-w-7xl mx-auto px-6 py-20 space-y-12"
+        className="max-w-7xl mx-auto px-6 py-16 space-y-10"
       >
-        <h2 className="text-3xl font-bold text-center">
-          Kiến trúc Cloud cốt lõi
+        <h2 className="text-2xl md:text-3xl font-bold text-center text-black tracking-tight">
+          Chức năng chính của mô hình
         </h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           {[
             {
-              title: "Cô lập tài nguyên (Isolation)",
-              desc: "Mỗi database chạy trên một container riêng biệt với giới hạn RAM 512MB, chống hiệu ứng Noisy Neighbor.",
+              title: "Tạo & quản lý database",
+              desc: "Cấp phát database MySQL và tài khoản kết nối riêng từ giao diện web mà không cần thao tác lệnh thủ công.",
             },
             {
-              title: "Định tuyến cổng động",
-              desc: "Tự động quét và cấp phát Host Port trống (10000 - 10100) ánh xạ trực tiếp vào cổng 3306 / 5432 nội bộ.",
+              title: "Điều khiển vòng đời cơ bản",
+              desc: "Hỗ trợ khởi động (Start), dừng (Stop) và xóa database khi không còn sử dụng để tiết kiệm tài nguyên máy chủ.",
             },
             {
-              title: "Quản lý vòng đời tức thì",
-              desc: "Cho phép người dùng tự Start, Stop để tiết kiệm tài nguyên hoặc Terminate xóa sạch container chỉ với 1 cú nhấp.",
+              title: "Trình quản lý web tích hợp",
+              desc: "Xem cấu trúc bảng, duyệt dữ liệu, chạy truy vấn SQL và nhập/xuất file SQL hoặc CSV ngay trên trình duyệt.",
             },
           ].map((item, idx) => (
             <div
               key={idx}
-              className="bg-slate-900/60 border border-slate-800 p-6 rounded-xl space-y-2"
+              className="bg-white border border-neutral-200 p-6 rounded-xl space-y-2 shadow-xs hover:border-neutral-400 transition"
             >
-              <h3 className="font-bold text-lg text-emerald-400">
-                {item.title}
-              </h3>
-              <p className="text-slate-400 text-sm leading-relaxed">
+              <h3 className="font-bold text-base text-black">{item.title}</h3>
+              <p className="text-neutral-600 text-sm leading-relaxed">
                 {item.desc}
               </p>
             </div>
@@ -189,90 +171,51 @@ Status:   ● RUNNING (Isolated Multi-tenant)`}
         </div>
       </section>
 
-      {/* Pricing Section */}
+      {/* Scope / Limits Section (thay cho Pricing thương mại) */}
       <section
-        id="pricing"
-        className="border-t border-slate-800/80 py-20 bg-slate-900/30"
+        id="limits"
+        className="border-t border-neutral-200 py-16 bg-white"
       >
-        <div className="max-w-5xl mx-auto px-6 space-y-12">
+        <div className="max-w-5xl mx-auto px-6 space-y-10">
           <div className="text-center space-y-2">
-            <h2 className="text-3xl font-bold">Gói tài nguyên triển khai</h2>
-            <p className="text-slate-400 text-sm">
-              Linh hoạt theo nhu cầu học tập và phát triển dự án
+            <h2 className="text-2xl md:text-3xl font-bold text-black tracking-tight">
+              Phạm vi và giới hạn thử nghiệm
+            </h2>
+            <p className="text-neutral-500 text-sm">
+              Hệ thống được thiết kế để học tập và demo, không dành cho môi
+              trường sản xuất (production).
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="bg-slate-900 border border-slate-800 p-6 rounded-2xl space-y-4">
-              <div className="text-sm font-semibold text-slate-400">
-                FREE TIER
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div className="bg-[#f9f9f9] border border-neutral-200 p-6 rounded-xl space-y-3">
+              <div className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                HẠ TẦNG CHẠY THỬ
               </div>
-              <div className="text-3xl font-bold">
-                $0{" "}
-                <span className="text-sm font-normal text-slate-500">
-                  / tháng
-                </span>
-              </div>
-              <ul className="text-sm text-slate-400 space-y-2 pt-2">
-                <li>✓ Tối đa 2 Database Instances</li>
-                <li>✓ Giới hạn 512MB RAM / Container</li>
-                <li>✓ Shared CPU trên AWS EC2</li>
+              <h3 className="text-lg font-bold text-black">
+                Single Node (AWS EC2)
+              </h3>
+              <ul className="text-sm text-neutral-600 space-y-2">
+                <li>• Chạy trên 1 máy chủ EC2 kết hợp Docker Engine</li>
+                <li>• Giới hạn bộ nhớ 512MB RAM mỗi container</li>
+                <li>• Không có tính năng tự động sao lưu hay dự phòng</li>
               </ul>
-              <Link
-                href="/console"
-                className="block text-center bg-slate-800 hover:bg-slate-700 py-2.5 rounded-lg text-sm font-medium transition"
-              >
-                Bắt đầu miễn phí
-              </Link>
             </div>
 
-            <div className="bg-slate-900 border-2 border-emerald-500 p-6 rounded-2xl space-y-4 relative">
-              <span className="absolute -top-3 right-4 bg-emerald-500 text-slate-950 text-xs font-bold px-2.5 py-0.5 rounded-full">
-                PHỔ BIẾN
-              </span>
-              <div className="text-sm font-semibold text-emerald-400">
-                DEVELOPER PRO
+            <div className="bg-white border border-neutral-300 p-6 rounded-xl space-y-3">
+              <div className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                SỬ DỤNG
               </div>
-              <div className="text-3xl font-bold">
-                $15{" "}
-                <span className="text-sm font-normal text-slate-500">
-                  / tháng
-                </span>
-              </div>
-              <ul className="text-sm text-slate-300 space-y-2 pt-2">
-                <li>✓ Tối đa 10 Database Instances</li>
-                <li>✓ 2GB RAM / Container</li>
-                <li>✓ Tự động sao lưu Volume</li>
+              <h3 className="text-lg font-bold text-black">
+                Miễn phí cho mục đích học tập
+              </h3>
+              <ul className="text-sm text-neutral-600 space-y-2">
+                <li>• Đăng ký tài khoản để tạo database thử nghiệm</li>
+                <li>
+                  • Vui lòng không lưu trữ dữ liệu quan trọng hoặc nhạy cảm
+                </li>
+                <li>• Quản trị viên có thể dọn dẹp dữ liệu định kỳ</li>
               </ul>
-              <Link
-                href="/console"
-                className="block text-center bg-emerald-500 hover:bg-emerald-400 text-slate-950 py-2.5 rounded-lg text-sm font-bold transition"
-              >
-                Triển khai ngay
-              </Link>
-            </div>
-
-            <div className="bg-slate-900 border border-slate-800 p-6 rounded-2xl space-y-4">
-              <div className="text-sm font-semibold text-slate-400">
-                ENTERPRISE
-              </div>
-              <div className="text-3xl font-bold">
-                $49{" "}
-                <span className="text-sm font-normal text-slate-500">
-                  / tháng
-                </span>
-              </div>
-              <ul className="text-sm text-slate-400 space-y-2 pt-2">
-                <li>✓ Không giới hạn Instances</li>
-                <li>✓ Dedicated EC2 Node</li>
-                <li>✓ Giám sát Prometheus & Grafana</li>
-              </ul>
-              <Link
-                href="/console"
-                className="block text-center bg-slate-800 hover:bg-slate-700 py-2.5 rounded-lg text-sm font-medium transition"
-              >
-                Liên hệ tư vấn
-              </Link>
             </div>
           </div>
         </div>

@@ -29,7 +29,7 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-slate-900/50 p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/40 p-4 overflow-y-auto"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -38,15 +38,15 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`my-8 w-full ${wide ? "max-w-3xl" : "max-w-lg"} rounded-xl bg-white shadow-2xl border border-slate-200`}
+        className={`my-8 w-full ${wide ? "max-w-3xl" : "max-w-lg"} rounded-xl bg-white shadow-xl border border-neutral-200`}
       >
-        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3">
-          <h2 className="text-base font-semibold text-slate-900">{title}</h2>
+        <div className="flex items-center justify-between border-b border-neutral-200 px-5 py-3">
+          <h2 className="text-base font-semibold text-black">{title}</h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Đóng"
-            className="text-slate-400 hover:text-slate-700 text-xl leading-none px-1"
+            className="text-neutral-400 hover:text-black text-xl leading-none px-1 transition"
           >
             ×
           </button>
@@ -70,7 +70,7 @@ export function Notice({
   const styles = {
     error: "border-red-200 bg-red-50 text-red-700",
     success: "border-emerald-200 bg-emerald-50 text-emerald-700",
-    info: "border-sky-200 bg-sky-50 text-sky-700",
+    info: "border-neutral-200 bg-neutral-50 text-neutral-700",
   }[kind];
 
   return (
@@ -80,7 +80,12 @@ export function Notice({
     >
       <div className="whitespace-pre-wrap break-words">{children}</div>
       {onClose && (
-        <button type="button" onClick={onClose} aria-label="Đóng thông báo" className="opacity-60 hover:opacity-100">
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Đóng thông báo"
+          className="opacity-60 hover:opacity-100"
+        >
           ×
         </button>
       )}
@@ -89,15 +94,15 @@ export function Notice({
 }
 
 export const inputClass =
-  "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 disabled:bg-slate-100 disabled:text-slate-500";
+  "w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:border-[#141414] disabled:bg-neutral-100 disabled:text-neutral-500 transition";
 
-export const labelClass = "block text-xs font-medium text-slate-600 mb-1";
+export const labelClass = "block text-xs font-medium text-neutral-600 mb-1";
 
 export const btnPrimary =
-  "inline-flex items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50 transition";
+  "inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#141414] px-3.5 py-2 text-sm font-semibold text-white hover:bg-black disabled:opacity-50 transition";
 
 export const btnSecondary =
-  "inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 transition";
+  "inline-flex items-center justify-center gap-1.5 rounded-lg border border-neutral-300 bg-white px-3.5 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-50 transition";
 
 export const btnDanger =
   "inline-flex items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2 text-sm font-medium text-red-700 hover:bg-red-100 disabled:opacity-50 transition";
@@ -105,15 +110,19 @@ export const btnDanger =
 /** Hiển thị một giá trị ô dữ liệu trong lưới. */
 export function CellValue({ value }: { value: unknown }) {
   if (value === null || value === undefined) {
-    return <span className="italic text-slate-400">NULL</span>;
+    return <span className="italic text-neutral-400">NULL</span>;
   }
   if (typeof value === "object") {
     return <span className="font-mono text-xs">{JSON.stringify(value)}</span>;
   }
   const text = String(value);
-  if (text === "") return <span className="italic text-slate-400">(trống)</span>;
+  if (text === "")
+    return <span className="italic text-neutral-400">(trống)</span>;
   return (
-    <span className="whitespace-pre-wrap break-all" title={text.length > 120 ? text : undefined}>
+    <span
+      className="whitespace-pre-wrap break-all"
+      title={text.length > 120 ? text : undefined}
+    >
       {text}
     </span>
   );

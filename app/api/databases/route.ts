@@ -1,12 +1,10 @@
 import { randomBytes } from "node:crypto";
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import docker, { dockerErrorMessage } from "@/lib/docker";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
-import { NextRequest } from "next/server";
 import { encryptDatabaseCredential } from "@/lib/db-credentials";
 import {
-  createSharedMySQLDatabase,
   ensureSharedMySQLServer,
   SHARED_MYSQL_SERVER_ID,
 } from "@/lib/shared-mysql";
@@ -31,7 +29,8 @@ async function getAvailablePort(): Promise<number> {
 
 export async function GET(req: NextRequest) {
   const user = await getCurrentUser(req);
-  if (!user) return NextResponse.json({ error: "Chưa đăng nhập." }, { status: 401 });
+  if (!user)
+    return NextResponse.json({ error: "Chưa đăng nhập." }, { status: 401 });
   const sharedServer = await prisma.sharedMySQLServer.findUnique({
     where: { id: SHARED_MYSQL_SERVER_ID },
     select: { status: true },
@@ -81,7 +80,8 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   const user = await getCurrentUser(req);
-  if (!user) return NextResponse.json({ error: "Chưa đăng nhập." }, { status: 401 });
+  if (!user)
+    return NextResponse.json({ error: "Chưa đăng nhập." }, { status: 401 });
   try {
     const body = (await req.json()) as {
       name?: unknown;
@@ -96,26 +96,47 @@ export async function POST(req: NextRequest) {
       !name ||
       !engine
     ) {
-      return NextResponse.json({ error: "Thiếu thông tin bắt buộc" }, { status: 400 });
+      return NextResponse.json(
+        { error: "Thiếu thông tin bắt buộc" },
+        { status: 400 },
+      );
     }
     if (!/^[a-zA-Z0-9_]{1,48}$/.test(name)) {
-      return NextResponse.json({ error: "Tên database chỉ được chứa chữ, số và dấu gạch dưới (tối đa 48 ký tự)." }, { status: 400 });
+      return NextResponse.json(
+        {
+          error:
+            "Tên database chỉ được chứa chữ, số và dấu gạch dưới (tối đa 48 ký tự).",
+        },
+        { status: 400 },
+      );
     }
     if (engine !== "mysql" && engine !== "postgres") {
-      return NextResponse.json({ error: "Database engine không hợp lệ." }, { status: 400 });
+      return NextResponse.json(
+        { error: "Database engine không hợp lệ." },
+        { status: 400 },
+      );
     }
     if (body.password !== undefined && typeof body.password !== "string") {
-      return NextResponse.json({ error: "Mật khẩu database không hợp lệ." }, { status: 400 });
+      return NextResponse.json(
+        { error: "Mật khẩu database không hợp lệ." },
+        { status: 400 },
+      );
     }
     if (engine === "postgres" && !body.password) {
-      return NextResponse.json({ error: "Thiếu thông tin bắt buộc" }, { status: 400 });
+      return NextResponse.json(
+        { error: "Thiếu thông tin bắt buộc" },
+        { status: 400 },
+      );
     }
     const password =
       typeof body.password === "string" && body.password.length > 0
         ? body.password
         : randomBytes(32).toString("base64url");
     if (password.length < 8 || password.length > 128) {
-      return NextResponse.json({ error: "Mật khẩu database phải từ 8 đến 128 ký tự." }, { status: 400 });
+      return NextResponse.json(
+        { error: "Mật khẩu database phải từ 8 đến 128 ký tự." },
+        { status: 400 },
+      );
     }
 
     if (engine === "mysql") {
@@ -130,18 +151,63 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      const sharedServer = await prisma.sharedMySQLServer.findUnique({
-        where: { id: SHARED_MYSQL_SERVER_ID },
-        select: { status: true },
-      });
-      if (sharedServer?.status === "STOPPED") {
-        return NextResponse.json(
-          { error: "MySQL Server đang dừng. Hãy nhờ Admin khởi động lại trước khi tạo database." },
-          { status: 409 },
-        );
-      }
+      const hostPort = await getAvailablePort();
+      const image = "mysql:8.0";
+      const containerPort = "3306/tcp";
+      const username = `u_${randomBytes(6).toString("hex")}`;
+      const rootPassword = randomBytes(24).toString("base64url");
+      const envVars = [
+        `MYSQL_ROOT_PASSWORD=${rootPassword}`,
+        `MYSQL_DATABASE=${name}`,
+        `MYSQL_USER=${username}`,
+        `MYSQL_PASSWORD=${password}`,
+      ];
 
-      const newDb = await createSharedMySQLDatabase(user.id, name, password);
+      await new Promise<void>((resolve, reject) => {
+        docker.pull(
+          image,
+          (err: Error | null, stream?: NodeJS.ReadableStream) => {
+            if (err || !stream)
+              return reject(
+                err || new Error("Không tạo được stream tải image"),
+              );
+            docker.modem.followProgress(stream, (progressErr: Error | null) => {
+              if (progressErr) return reject(progressErr);
+              resolve();
+            });
+          },
+        );
+      });
+
+      const container = await docker.createContainer({
+        Image: image,
+        name: `dbaas_mysql_${Date.now()}`,
+        Env: envVars,
+        ExposedPorts: { [containerPort]: {} },
+        HostConfig: {
+          PortBindings: {
+            [containerPort]: [{ HostPort: hostPort.toString() }],
+          },
+          Memory: 512 * 1024 * 1024,
+        },
+      });
+
+      await container.start();
+
+      const newDb = await prisma.databaseInstance.create({
+        data: {
+          name,
+          engine: "mysql",
+          containerId: container.id,
+          port: hostPort,
+          username,
+          password: encryptDatabaseCredential(password),
+          passwordEncrypted: true,
+          status: "RUNNING",
+          userId: user.id,
+        },
+      });
+
       return NextResponse.json(
         {
           id: newDb.id,
@@ -149,8 +215,8 @@ export async function POST(req: NextRequest) {
           engine: newDb.engine,
           port: newDb.port,
           username: newDb.username,
-          databaseName: newDb.schemaName,
-          shared: true,
+          databaseName: newDb.name,
+          shared: false,
           status: newDb.status,
         },
         { status: 201 },
@@ -206,7 +272,17 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    return NextResponse.json({ id: newDb.id, name: newDb.name, engine: newDb.engine, port: newDb.port, username: newDb.username, status: newDb.status }, { status: 201 });
+    return NextResponse.json(
+      {
+        id: newDb.id,
+        name: newDb.name,
+        engine: newDb.engine,
+        port: newDb.port,
+        username: newDb.username,
+        status: newDb.status,
+      },
+      { status: 201 },
+    );
   } catch (error: unknown) {
     const message = dockerErrorMessage(error);
     console.error("Lỗi tạo DB:", message);

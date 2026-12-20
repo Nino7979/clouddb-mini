@@ -7,7 +7,13 @@ export default function DatabasePage({
   params: Promise<{ id: string }>;
 }) {
   return (
-    <Suspense fallback={<main className="grid min-h-screen place-items-center bg-slate-100 text-sm text-slate-500">Đang mở trình quản lý...</main>}>
+    <Suspense
+      fallback={
+        <main className="grid min-h-screen place-items-center bg-[#f5f5f5] text-sm text-neutral-500 font-sans antialiased">
+          Đang mở trình quản lý...
+        </main>
+      }
+    >
       <ResolvedDatabasePage params={params} />
     </Suspense>
   );
